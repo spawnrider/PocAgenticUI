@@ -28,6 +28,16 @@ npm run dev -w @poc/web   # http://localhost:3001
 ```
 Par défaut le LLM est **simulé** (`AGENT_MODEL=mock` dans `.env`) : aucune clé nécessaire. Pour un vrai modèle, renseigner `ANTHROPIC_API_KEY` et `AGENT_MODEL=anthropic/claude-sonnet-4-5` dans `.env`, puis `docker compose up -d agent`.
 
+Sans clé, un modèle **local Ollama** est possible (ADR 0011) :
+```bash
+brew install ollama   # ou l'app Ollama
+OLLAMA_CONTEXT_LENGTH=8192 OLLAMA_KEEP_ALIVE=2m ollama serve   # contexte 8k, déchargement après 2 min d'inactivité
+ollama pull qwen3.5:4b                                         # ~4 Go ; qwen3:8b (~5 Go) en secours si le tool calling est trop approximatif
+# .env : AGENT_MODEL=ollama/qwen3.5:4b  (OLLAMA_BASE_URL pointe sur l'hôte)
+docker compose up -d agent
+```
+Avec un vrai modèle, donner la nouvelle valeur dans la demande (« change l'email d'Alice en x@y.z ») : sans elle, le modèle la demande au lieu d'afficher la surface `ConfirmAction` (le mock, lui, est scripté).
+
 Vérifications et arrêt :
 ```bash
 make test   # tests unitaires BFF

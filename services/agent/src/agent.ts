@@ -4,7 +4,7 @@ import { createTool } from "@mastra/core/tools";
 import { MCPClient } from "@mastra/mcp";
 import { z } from "zod";
 import { confirmSurface, customerCardSurface } from "./a2ui.js";
-import { config } from "./config.js";
+import { config, resolveModel } from "./config.js";
 import type { ActionStore } from "./store.js";
 
 export type RequestScope = {
@@ -81,7 +81,7 @@ export async function buildAgent(s: RequestScope) {
     id: "assistant",
     name: "assistant",
     instructions: INSTRUCTIONS,
-    model: s.model ?? config.model,
+    model: s.model ?? resolveModel(),
     tools: { ...mcp.tools, ...buildUiTools(s) },
   });
   return { agent, close: mcp.close };

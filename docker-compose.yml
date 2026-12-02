@@ -120,6 +120,7 @@ services:
       MCP_GATEWAY_URL: http://agentgateway:3000/mcp
       UNLEASH_URL: http://unleash:4242/api
       DATABASE_URL: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/agent
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.containers.internal:11434/v1}
     ports: ["4111:4111"]
     depends_on: [agentgateway, postgres]
 

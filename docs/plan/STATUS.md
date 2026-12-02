@@ -18,5 +18,7 @@ Dernière mise à jour : 2026-11-24. Vérifié sur macOS + OrbStack (Docker), No
 | T6.x Flutter | ⚠️ **code écrit, jamais compilé** | Pas de SDK Flutter : `flutter analyze/test` non exécutés. genui/genui_a2a abandonnés (API invérifiable, A2A non implémenté) : rendu A2UI minimal maison + AG-UI SSE. |
 | T7 registre / finitions | ⚠️ partiel | Registre = stub conservé (pas de ToolHive, l'agent ne découvre pas le CRM via le registre). Makefile (`make up/e2e/test`). Pas de Langfuse/OTel. |
 
+| T4.x LLM local (ADR 0011) | ⚠️ partielle (2026-12-02) | `AGENT_MODEL=ollama/qwen3.5:4b` (Ollama 0.40.19 sur l'hôte) : lecture→CustomerCard OK ; écriture : le modèle enchaîne `crm_update_email` dans le même tour que `show_confirm_action`, refusé par le garde-fou serveur (email inchangé). `e2e_agent.py` est écrit pour le mock, pas pour un vrai modèle (prompt « change son email » sans valeur → le modèle la demande). |
+
 ## Rejouer
 `make up` puis `make e2e` et `npm test`. Web : `cp apps/web/.env.example apps/web/.env.local && npm run dev -w @poc/web` → http://localhost:3001 (alice/alice). Avec un vrai LLM : `AGENT_MODEL=anthropic/claude-sonnet-4-5` + `ANTHROPIC_API_KEY` dans `.env`.

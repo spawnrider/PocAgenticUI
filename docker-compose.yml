@@ -6,10 +6,11 @@ x-pg-env: &pg-env
   POSTGRES_USER: ${POSTGRES_USER:-postgres}
   POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
 
-# Traces OTLP/HTTP vers Traceway (service `traceway`). OTEL_SERVICE_NAME est fixé par service.
+# Traces, métriques et logs OTLP/HTTP vers Traceway (service `traceway`). OTEL_SERVICE_NAME est fixé par service.
 x-otel-env: &otel-env
   OTEL_EXPORTER_OTLP_ENDPOINT: http://traceway/api/otel
   OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+  OTEL_METRIC_EXPORT_INTERVAL: ${OTEL_METRIC_EXPORT_INTERVAL:-15000}
   OTEL_EXPORTER_OTLP_HEADERS: Authorization=Bearer ${TRACEWAY_TOKEN:-poc-dev-traceway-token-0001}
 
 services:
@@ -42,8 +43,15 @@ services:
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
       KC_HTTP_PORT: 8081
       KC_HTTP_ENABLED: "true"
+      # Traces OTLP vers Traceway (26.4 : traces seulement ; l'en-tête Bearer est dans infra/keycloak/quarkus.properties).
+      # Quarkus ajoute lui-même /v1/traces à l'endpoint : on ne met que la base (le chemin complet donnait /v1/traces/v1/traces → 404).
+      KC_TRACING_ENABLED: "true"
+      KC_TRACING_PROTOCOL: http/protobuf
+      KC_TRACING_ENDPOINT: http://traceway/api/otel
+      KC_TRACING_SERVICE_NAME: keycloak
     volumes:
       - ./infra/keycloak/realm-poc.json:/opt/keycloak/data/import/realm-poc.json:ro
+      - ./infra/keycloak/quarkus.properties:/opt/keycloak/conf/quarkus.properties:ro
     ports: ["8081:8081"]
     depends_on:
       postgres: { condition: service_healthy }
@@ -63,6 +71,9 @@ services:
   strapi:
     build: ./services/strapi
     environment:
+      <<: *otel-env
+      OTEL_SERVICE_NAME: strapi
+      NODE_OPTIONS: --require /app/otel.cjs
       DATABASE_CLIENT: postgres
       DATABASE_PORT: 5432
       SEED_DEV: "true"

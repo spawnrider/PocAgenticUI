@@ -59,7 +59,7 @@ Se connecter avec **alice / alice** sur http://localhost:3001. Avec bob, la modi
 Keycloak http://localhost:8081 (admin / admin), Unleash http://localhost:4242, Strapi http://localhost:1337, web http://localhost:3001, **Traceway http://localhost:8088** (`admin@example.com` / `traceway-dev`, traces).
 
 ## Observabilité (OpenTelemetry → Traceway, ADR 0012)
-`make up` démarre Traceway avec un projet et un jeton pré-créés ; bff, agent, mcp-crm et agentgateway y envoient leurs traces (OTLP/HTTP). Une action du chat donne une trace `agent → agentgateway → mcp-crm`. Pour y ajouter le web et le navigateur, copier `apps/web/.env.example` (variables `OTEL_*` et `NEXT_PUBLIC_OTEL_ENABLED`) dans `apps/web/.env.local` et **redémarrer** `npm run dev -w @poc/web`. Le navigateur n'a jamais accès à Traceway : il passe par un proxy Next.js authentifié. Ne pas y envoyer de données personnelles réelles sans avis du DPO.
+`make up` démarre Traceway avec un projet et un jeton pré-créés ; bff, agent, mcp-crm, strapi, keycloak et agentgateway y envoient leurs traces (OTLP/HTTP) ; bff, agent, mcp-crm, strapi et web y ajoutent métriques et logs (agentgateway : logs d'accès). Une action du chat donne une trace `agent → agentgateway → mcp-crm`. Pour y ajouter le web et le navigateur, copier `apps/web/.env.example` (variables `OTEL_*` et `NEXT_PUBLIC_OTEL_ENABLED`) dans `apps/web/.env.local` et **redémarrer** `npm run dev -w @poc/web`. Le navigateur n'a jamais accès à Traceway : il passe par un proxy Next.js authentifié. Ne pas y envoyer de données personnelles réelles sans avis du DPO.
 
 
 ## Structure

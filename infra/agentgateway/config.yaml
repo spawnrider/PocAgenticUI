@@ -13,6 +13,18 @@ frontendPolicies:
       requestHeaderModifier:
         set:
           Authorization: "Bearer poc-dev-traceway-token-0001"
+  # Logs d'accès → Traceway (OTLP/HTTP). Schéma v1.7.0 : accessLog.otlp accepte protocol: http + policies.requestHeaderModifier ;
+  # `path` sans défaut documenté, donc explicite. Pas de champ `resources` : le service du log n'est pas configurable (à vérifier dans l'UI).
+  # Pas d'export de métriques OTLP en v1.7.0 (Prometheus seulement, :15020).
+  accessLog:
+    otlp:
+      host: traceway:80
+      protocol: http
+      path: /api/otel/v1/logs
+      policies:
+        requestHeaderModifier:
+          set:
+            Authorization: "Bearer poc-dev-traceway-token-0001"
 binds:
 - port: 3000
   listeners:

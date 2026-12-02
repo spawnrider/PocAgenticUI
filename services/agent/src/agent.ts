@@ -5,6 +5,7 @@ import { MCPClient } from "@mastra/mcp";
 import { z } from "zod";
 import { confirmSurface, customerCardSurface } from "./a2ui.js";
 import { config, resolveModel } from "./config.js";
+import { mastra } from "./mastra.js";
 import type { ActionStore } from "./store.js";
 
 export type RequestScope = {
@@ -84,5 +85,6 @@ export async function buildAgent(s: RequestScope) {
     model: s.model ?? resolveModel(),
     tools: { ...mcp.tools, ...buildUiTools(s) },
   });
+  if (mastra) agent.__registerMastra(mastra); // observabilité : voir mastra.ts (API interne de Mastra, ADR 0012)
   return { agent, close: mcp.close };
 }

@@ -1,0 +1,15 @@
+# Pré-configuration Traceway (BOOTSTRAP_FILE) — appliquée uniquement si la base est vide.
+# Valeurs de DÉVELOPPEMENT : ne pas réutiliser telles quelles hors POC.
+# Le jeton doit rester identique à TRACEWAY_TOKEN (.env.example / docker-compose.yml).
+organization:
+  name: POC Agentic UI
+  timezone: Europe/Paris
+users:
+  - email: admin@example.com
+    name: Admin POC
+    role: owner
+    password: traceway-dev
+projects:
+  - name: poc-agentic-ui
+    framework: opentelemetry
+    token: poc-dev-traceway-token-0001

@@ -57,3 +57,13 @@ Unleash Edge OSS est en fin de vie fin 2026 : ne pas l'utiliser.
 ## I. Identité (Keycloak, realm `poc`)
 Clients : `web-app` (public, PKCE S256), `mobile-app` (public, PKCE), `agentgateway` (bearer-only). Rôles : `crm-reader`, `crm-writer`. Utilisateur de test : `alice`.
 Client `agent-service` (confidentiel, secret de dev) : standard token exchange activé. Prérequis VÉRIFIÉ : l'audience cible n'est accordée que si l'utilisateur a un rôle client sur `agentgateway` (rôle `access`). `web-app`/`mobile-app` ajoutent l'audience `agent-service`. Client `poc-cli` (password grant) réservé aux scripts de test. Utilisateurs : `alice` (reader+writer), `bob` (reader).
+
+## J. Observabilité (OpenTelemetry → Traceway) — ADR 0012
+- **Export** : OTLP/**HTTP** protobuf vers `http://traceway/api/otel` (pas de gRPC), en-tête `Authorization: Bearer <jeton projet>`. Variables standard : `OTEL_SERVICE_NAME`, `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS` (valeur avec espace acceptée), `OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf`. Sans endpoint, l'instrumentation est inactive.
+- **Noms de service** : `web-browser`, `web`, `bff`, `agent`, `agentgateway`, `mcp-crm`.
+- **Propagation** : W3C `traceparent` sur chaque saut. Navigateur → `/api/copilotkit` (même origine) et BFF (autre origine : `propagateTraceHeaderCorsUrls`, le BFF accepte l'en-tête via `cors()`). `web` → agent via `fetch` (undici), agent → gateway → mcp-crm via HTTP.
+- **Navigateur** : jamais d'accès direct à Traceway. Les spans partent vers `POST /api/otel/v1/traces` (proxy Next.js : session requise, 1 Mo max, jeton ajouté côté serveur).
+- **agentgateway** : `frontendPolicies.tracing` (`host: traceway:80`, `protocol: http`, `path: /api/otel/v1/traces`, `randomSampling: true`). Spans MCP : `server/discover`, `initialize`, `tools/call …`.
+- **Données personnelles** : pas de corps de requête, d'arguments d'outils ni de paramètres SQL dans les spans. Rétention Traceway 7 jours.
+- **Traceway** : image `ghcr.io/tracewayapp/traceway:sqlite` (arm64), UI `http://localhost:8088`, pré-configuré par `infra/traceway/bootstrap.yaml` (connexion de dev : `admin@example.com` / `traceway-dev`).
+VÉRIFIÉ : trace `agent → agentgateway → mcp-crm` d'un seul `trace_id` dans la base de Traceway. NON VÉRIFIÉ : `web-browser` et `web` (Next.js).

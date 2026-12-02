@@ -33,6 +33,8 @@ nav = [
     { "0008 CopilotKit v2" = "adr/0008-copilotkit-v2-runtime.md" },
     { "0009 LLM simulé" = "adr/0009-llm-simule-pour-les-tests.md" },
     { "0010 MCP Apps non retenu" = "adr/0010-mcp-apps-non-retenu.md" },
+    { "0011 LLM local Ollama" = "adr/0011-llm-local-ollama.md" },
+    { "0012 Observabilité OpenTelemetry" = "adr/0012-observabilite-opentelemetry-traceway.md" },
   ] },
 ]
 

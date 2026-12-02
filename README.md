@@ -56,7 +56,11 @@ Définis dans `infra/keycloak/realm-poc.json`, le mot de passe est identique au 
 Se connecter avec **alice / alice** sur http://localhost:3001. Avec bob, la modification d'un e-mail est refusée par la passerelle. Ces identifiants et les secrets du `.env.example` sont des valeurs de dev, à ne jamais réutiliser.
 
 ## Services locaux
-Keycloak http://localhost:8081 (admin / admin), Unleash http://localhost:4242, Strapi http://localhost:1337, web http://localhost:3001.
+Keycloak http://localhost:8081 (admin / admin), Unleash http://localhost:4242, Strapi http://localhost:1337, web http://localhost:3001, **Traceway http://localhost:8088** (`admin@example.com` / `traceway-dev`, traces).
+
+## Observabilité (OpenTelemetry → Traceway, ADR 0012)
+`make up` démarre Traceway avec un projet et un jeton pré-créés ; bff, agent, mcp-crm et agentgateway y envoient leurs traces (OTLP/HTTP). Une action du chat donne une trace `agent → agentgateway → mcp-crm`. Pour y ajouter le web et le navigateur, copier `apps/web/.env.example` (variables `OTEL_*` et `NEXT_PUBLIC_OTEL_ENABLED`) dans `apps/web/.env.local` et **redémarrer** `npm run dev -w @poc/web`. Le navigateur n'a jamais accès à Traceway : il passe par un proxy Next.js authentifié. Ne pas y envoyer de données personnelles réelles sans avis du DPO.
+
 
 ## Structure
 `infra/` (Postgres, Keycloak realm, agentgateway, registre), `packages/design-catalog`, `services/{bff,agent,mcp-crm,registry,strapi}`, `apps/{web,mobile}`, `docs/`.

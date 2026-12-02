@@ -6,6 +6,12 @@ x-pg-env: &pg-env
   POSTGRES_USER: ${POSTGRES_USER:-postgres}
   POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
 
+# Traces OTLP/HTTP vers Traceway (service `traceway`). OTEL_SERVICE_NAME est fixé par service.
+x-otel-env: &otel-env
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://traceway/api/otel
+  OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+  OTEL_EXPORTER_OTLP_HEADERS: Authorization=Bearer ${TRACEWAY_TOKEN:-poc-dev-traceway-token-0001}
+
 services:
   postgres:
     image: postgres:17-alpine
@@ -78,6 +84,8 @@ services:
   mcp-crm:
     build: ./services/mcp-crm
     environment:
+      <<: *otel-env
+      OTEL_SERVICE_NAME: mcp-crm
       PORT: 3100
     expose: ["3100"]
 
@@ -88,6 +96,21 @@ services:
     volumes:
       - ./infra/registry/servers:/data/servers:ro
     ports: ["8090:8090"]
+
+  # Observabilité : Traceway (MIT), OTLP/HTTP uniquement sur /api/otel (pas de gRPC). UI : http://localhost:8088
+  # Projet + jeton pré-créés par infra/traceway/bootstrap.yaml (valeurs de dev). Un seul conteneur, tag `sqlite` :
+  # seul tag publié en arm64 (duckdb/latest/minimal = amd64 uniquement, émulé sur Mac Apple Silicon).
+  traceway:
+    image: ghcr.io/tracewayapp/traceway:sqlite
+    environment:
+      JWT_SECRET: ${TRACEWAY_JWT_SECRET:-poc-dev-traceway-jwt-secret-0123456789}
+      APP_BASE_URL: http://localhost:8088
+      BOOTSTRAP_FILE: /etc/traceway/bootstrap.yaml
+      SQLITE_RETENTION_DAYS: 7
+    volumes:
+      - traceway-data:/data
+      - ./infra/traceway/bootstrap.yaml:/etc/traceway/bootstrap.yaml:ro
+    ports: ["8088:80"]
 
   agentgateway:
     image: cr.agentgateway.dev/agentgateway:v1.7.0
@@ -103,6 +126,8 @@ services:
       dockerfile: services/bff/Dockerfile
     env_file: .env
     environment:
+      <<: *otel-env
+      OTEL_SERVICE_NAME: bff
       PORT: 4000
       STRAPI_URL: http://strapi:1337
       UNLEASH_URL: http://unleash:4242/api
@@ -116,6 +141,8 @@ services:
       dockerfile: services/agent/Dockerfile
     env_file: .env
     environment:
+      <<: *otel-env
+      OTEL_SERVICE_NAME: agent
       PORT: 4111
       MCP_GATEWAY_URL: http://agentgateway:3000/mcp
       UNLEASH_URL: http://unleash:4242/api
@@ -126,3 +153,4 @@ services:
 
 volumes:
   pgdata:
+  traceway-data:

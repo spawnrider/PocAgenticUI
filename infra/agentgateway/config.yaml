@@ -1,4 +1,18 @@
 # agentgateway standalone — NON VÉRIFIÉ : valider les noms de champs contre la doc de la version utilisée.
+# Traces OTLP/HTTP → Traceway (docs agentgateway : frontendPolicies.tracing ; protocole `grpc` par défaut, échantillonnage
+# désactivé par défaut). Le jeton est la valeur de DEV de infra/traceway/bootstrap.yaml (pas d'interpolation d'env documentée).
+frontendPolicies:
+  tracing:
+    host: traceway:80
+    protocol: http
+    path: /api/otel/v1/traces
+    randomSampling: true
+    resources:
+      service.name: '"agentgateway"'
+    policies:
+      requestHeaderModifier:
+        set:
+          Authorization: "Bearer poc-dev-traceway-token-0001"
 binds:
 - port: 3000
   listeners:

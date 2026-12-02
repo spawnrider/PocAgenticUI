@@ -282,6 +282,7 @@ Une seule trace OpenTelemetry suit une requête de l'app jusqu'au MCP server ; L
 ### Observabilité
 
 - **Propagation** : le `traceparent` W3C part de l'app, traverse BFF ou service agent, agentgateway et MCP servers. Collecte par un OpenTelemetry Collector.
+- **Dans le POC** (ADR 0012) : pas de Collector ; navigateur (via un proxy Next.js), web, bff, agent, agentgateway et mcp-crm exportent en OTLP/HTTP vers **Traceway** (MIT, UI sur `:8088`). La cible Tempo/Loki/Prometheus/Grafana/Langfuse ci-dessous reste la référence pour la production.
 - **Infra et applicatif** : Tempo (traces), Loki (logs), Prometheus (métriques), Grafana (tableaux de bord).
 - **Agent** : Langfuse (cœur MIT, ingestion OpenTelemetry native) reçoit les spans LLM et tools : coût par conversation, latence par étape, taux de messages A2UI invalides, taux d'abandon des validations.
 - **Évaluations** : jeux de conversations de référence dans Langfuse, rejoués en CI à chaque changement de prompt, de modèle ou de catalogue.

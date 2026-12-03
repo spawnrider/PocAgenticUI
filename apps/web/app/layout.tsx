@@ -6,7 +6,9 @@ import { Telemetry } from "../components/Telemetry";
 
 export default async function Layout({ children }: { children: React.ReactNode }) {
   const session = await auth();
-  if (!session) redirect("/api/auth/signin?callbackUrl=/");
+  // Session absente OU jeton Keycloak non renouvelable (`error: "RefreshFailed"`, posé par auth.ts) : sans ce second test, la page
+  // s'affiche mais /api/copilotkit répond 401 (runtime_info_fetch_failed). On renvoie vers la connexion.
+  if (!session || (session as any).error) redirect("/api/auth/signin?callbackUrl=/");
   return (
     <html lang="fr">
       <body style={{ margin: 0, fontFamily: "system-ui" }}>

@@ -1,0 +1,18 @@
+{
+  "name": "@poc/actions-catalog",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "generate": "tsx src/cli.ts generate",
+    "check": "tsx src/cli.ts check",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "yaml": "2.9.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "vitest": "3.2.7"
+  }
+}

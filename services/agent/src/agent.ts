@@ -2,8 +2,10 @@ import { randomUUID } from "node:crypto";
 import { Agent } from "@mastra/core/agent";
 import { createTool } from "@mastra/core/tools";
 import { MCPClient } from "@mastra/mcp";
+import { trace } from "@opentelemetry/api";
 import { z } from "zod";
 import { confirmSurface, customerCardSurface } from "./a2ui.js";
+import { actionById, writeToolIds } from "./catalog.js";
 import { config, resolveModel } from "./config.js";
 import { mastra } from "./mastra.js";
 import type { ActionStore } from "./store.js";
@@ -17,12 +19,11 @@ export type RequestScope = {
   model?: any; // injectable pour les tests
 };
 
-export const WRITE_TOOL = "crm_update_email";
-
+// Les actions d'écriture viennent du catalogue (infra/actions/catalog.yaml), plus d'une constante codée en dur.
 export const INSTRUCTIONS =
   "Tu aides sur le CRM. Pour afficher un client : appelle crm_get_customer puis show_customer_card avec les données reçues. " +
-  "Toute écriture (crm_update_email) exige d'abord show_confirm_action (tool, args, summary) ; attends ensuite que l'utilisateur " +
-  "confirme via l'interface, puis appelle crm_update_email avec exactement les mêmes arguments. Ne jamais écrire sans cette confirmation.";
+  `Toute écriture (${writeToolIds.join(", ")}) exige d'abord show_confirm_action (tool, args, summary) ; attends ensuite que l'utilisateur ` +
+  "confirme via l'interface, puis appelle l'outil d'écriture avec exactement les mêmes arguments. Ne jamais écrire sans cette confirmation.";
 
 export function buildUiTools(s: RequestScope) {
   const show_customer_card = createTool({
@@ -36,8 +37,8 @@ export function buildUiTools(s: RequestScope) {
     description: "Demande à l'utilisateur de confirmer une écriture AVANT de l'exécuter. Affiche la surface ConfirmAction.",
     inputSchema: z.object({
       summary: z.string(),
-      tool: z.literal(WRITE_TOOL),
-      args: z.object({ id: z.string(), email: z.string() }),
+      tool: z.enum(writeToolIds as [string, ...string[]]),
+      args: z.object({ id: z.string(), email: z.string() }), // schéma propre à crm_update_email : à élargir si d'autres écritures arrivent
     }),
     execute: async ({ summary, tool, args }) => {
       const actionId = randomUUID();
@@ -48,7 +49,8 @@ export function buildUiTools(s: RequestScope) {
   return { show_customer_card, show_confirm_action };
 }
 
-// Outils MCP de la gateway ; l'écriture est enveloppée d'un garde-fou côté serveur (indépendant du LLM).
+// Outils MCP de la gateway, filtrés par le catalogue : un outil absent du catalogue (ou en `draft`) n'est JAMAIS exposé au modèle
+// (refus par défaut). Toute action `confirmation: required` est enveloppée d'un garde-fou côté serveur (indépendant du LLM).
 export async function buildMcpTools(s: RequestScope) {
   const mcp = new MCPClient({
     id: `crm-${s.userId}-${randomUUID()}`,
@@ -58,20 +60,27 @@ export async function buildMcpTools(s: RequestScope) {
   const tools: Record<string, any> = {};
   for (const [k, t] of Object.entries(raw)) {
     const name = k.replace(/^g_/, "");
-    if (!s.toolEnabled(name)) continue;
-    if (name === WRITE_TOOL) {
-      const orig = t.execute.bind(t);
-      tools[name] = createTool({
-        id: name,
-        description: t.description,
-        inputSchema: t.inputSchema,
-        execute: async (input: any, ctx: any) => {
-          const ok = await s.store.consume(s.threadId, s.userId, WRITE_TOOL, input);
+    const a = actionById(name);
+    if (!a || a.kind === "ui" || a.status === "draft") {
+      console.warn(`[catalog] outil MCP "${name}" absent du catalogue ou non actif : non exposé au modèle`);
+      continue;
+    }
+    if (!s.toolEnabled(name)) continue; // drapeau Unleash de l'action (a.flag)
+    const orig = t.execute.bind(t);
+    tools[name] = createTool({
+      id: name,
+      description: t.description,
+      inputSchema: t.inputSchema,
+      execute: async (input: any, ctx: any) => {
+        // Métadonnées du catalogue sur le span courant (Traceway) : de quoi filtrer les traces par type d'action ou par PII.
+        trace.getActiveSpan()?.setAttributes({ "action.id": a.id, "action.kind": a.kind, "action.owner": a.owner, "action.pii": a.pii });
+        if (a.confirmation === "required") {
+          const ok = await s.store.consume(s.threadId, s.userId, a.id, input);
           if (!ok) return { error: "Écriture refusée : aucune confirmation utilisateur pour ces arguments. Appelle show_confirm_action." };
-          return orig(input, ctx);
-        },
-      });
-    } else tools[name] = t;
+        }
+        return orig(input, ctx);
+      },
+    });
   }
   return { tools, close: () => mcp.disconnect() };
 }

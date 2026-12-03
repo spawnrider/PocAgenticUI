@@ -1,0 +1,55 @@
+# agentgateway standalone — NON VÉRIFIÉ : valider les noms de champs contre la doc de la version utilisée.
+# Traces OTLP/HTTP → Traceway (docs agentgateway : frontendPolicies.tracing ; protocole `grpc` par défaut, échantillonnage
+# désactivé par défaut). Le jeton est la valeur de DEV de infra/traceway/bootstrap.yaml (pas d'interpolation d'env documentée).
+frontendPolicies:
+  tracing:
+    host: traceway:80
+    protocol: http
+    path: /api/otel/v1/traces
+    randomSampling: true
+    resources:
+      service.name: '"agentgateway"'
+    policies:
+      requestHeaderModifier:
+        set:
+          Authorization: "Bearer poc-dev-traceway-token-0001"
+  # Logs d'accès → Traceway (OTLP/HTTP). Schéma v1.7.0 : accessLog.otlp accepte protocol: http + policies.requestHeaderModifier ;
+  # `path` sans défaut documenté, donc explicite. Pas de champ `resources` : le service du log n'est pas configurable (à vérifier dans l'UI).
+  # Pas d'export de métriques OTLP en v1.7.0 (Prometheus seulement, :15020).
+  accessLog:
+    otlp:
+      host: traceway:80
+      protocol: http
+      path: /api/otel/v1/logs
+      policies:
+        requestHeaderModifier:
+          set:
+            Authorization: "Bearer poc-dev-traceway-token-0001"
+binds:
+- port: 3000
+  listeners:
+  - routes:
+    - matches:
+      - path: { pathPrefix: /mcp }
+      policies:
+        cors:
+          allowOrigins: ["*"]
+          allowHeaders: ["*"]
+        mcpAuthentication:
+          issuer: http://localhost:8081/realms/poc
+          audiences: [agentgateway]
+          jwks:
+            url: http://keycloak:8081/realms/poc/protocol/openid-connect/certs
+          resourceMetadata:
+            resource: http://localhost:3000/mcp
+            scopesSupported: [crm.read, crm.write]
+            bearerMethodsSupported: [header]
+        mcpAuthorization:
+          rules:
+          #ACTIONS_RULES#
+      backends:
+      - mcp:
+          targets:
+          - name: crm
+            mcp:
+              host: http://mcp-crm:3100/mcp

@@ -1,0 +1,2 @@
+agent.tool.crm_get_customer
+agent.tool.crm_update_email

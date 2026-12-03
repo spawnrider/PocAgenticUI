@@ -16,6 +16,7 @@ nav = [
   { "Spécifications" = [
     { "Architecture (spec)" = "specs/00-architecture.md" },
     { "Contrats" = "specs/01-contrats.md" },
+    { "Catalogue des actions" = "specs/02-catalogue-actions.md" },
   ] },
   { "Plan" = [
     { "Plan de réalisation" = "plan/00-plan.md" },
@@ -35,6 +36,7 @@ nav = [
     { "0010 MCP Apps non retenu" = "adr/0010-mcp-apps-non-retenu.md" },
     { "0011 LLM local Ollama" = "adr/0011-llm-local-ollama.md" },
     { "0012 Observabilité OpenTelemetry" = "adr/0012-observabilite-opentelemetry-traceway.md" },
+    { "0013 Catalogue des actions IA" = "adr/0013-catalogue-actions-ia-as-code.md" },
   ] },
 ]
 

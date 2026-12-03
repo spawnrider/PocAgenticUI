@@ -16,3 +16,4 @@ Décisions d'architecture du POC, au format Contexte / Décision / Conséquences
 | [0010](0010-mcp-apps-non-retenu.md) | MCP Apps non retenu pour l'UI | Acceptée |
 | [0011](0011-llm-local-ollama.md) | LLM local via Ollama (`AGENT_MODEL=ollama/...`) | Acceptée |
 | [0012](0012-observabilite-opentelemetry-traceway.md) | Observabilité OpenTelemetry de bout en bout vers Traceway | Acceptée |
+| [0013](0013-catalogue-actions-ia-as-code.md) | Catalogue des actions IA « as code » (source unique, génération, contrôle de dérive) | Acceptée |

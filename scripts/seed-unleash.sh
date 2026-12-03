@@ -3,7 +3,9 @@
 set -eu
 U=${UNLEASH_BASE:-http://localhost:4242}; T=${UNLEASH_ADMIN_TOKEN:-*:*.unleash-insecure-admin-api-token}
 api() { curl -s -o /dev/null -w '%{http_code}' -H "Authorization: $T" -H 'content-type: application/json' "$@"; }
-for f in screen.home.offer-banner agent.enabled agent.tool.crm_update_email agent.tool.crm_get_customer; do
+# Drapeaux d'actions générés depuis infra/actions/catalog.yaml (ADR 0013) ; les autres flags du POC restent listés ici.
+ACTION_FLAGS=$(cat "$(dirname "$0")/../infra/actions/flags.txt")
+for f in screen.home.offer-banner agent.enabled $ACTION_FLAGS; do
   c=$(api -X POST "$U/api/admin/projects/default/features" -d "{\"name\":\"$f\",\"type\":\"release\"}")
   if [ "$c" = 201 ]; then
     api -X POST "$U/api/admin/projects/default/features/$f/environments/development/strategies" \

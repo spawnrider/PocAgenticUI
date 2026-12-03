@@ -1,0 +1,37 @@
+# Catalogue des actions IA — SOURCE DE VÉRITÉ (ADR 0013).
+# Après modification : `make catalog` (régénère gateway, drapeaux, agent, doc) puis `make catalog-check`.
+# Champs : voir packages/actions-catalog/src/schema.ts. `owner` : équipe responsable (valeur de POC à remplacer).
+version: 1
+actions:
+  - id: crm_get_customer
+    kind: read                 # read | write | ui
+    server: crm                # cible MCP de la gateway ; `agent` pour les outils d'UI locaux
+    description: Retourne la fiche d'un client
+    roles: []                  # rôle(s) Keycloak exigé(s) par la gateway (l'un d'eux suffit) ; vide = tout jeton valide
+    flag: agent.tool.crm_get_customer
+    pii: true
+    owner: poc-team
+    status: active             # draft (non exposée) | active | deprecated (encore exposée)
+  - id: crm_update_email
+    kind: write
+    server: crm
+    description: Modifie l'e-mail d'un client (écriture)
+    roles: [crm-writer]
+    confirmation: required     # obligatoire pour toute écriture : surface ConfirmAction + garde-fou serveur (ADR 0006)
+    flag: agent.tool.crm_update_email
+    pii: true
+    owner: poc-team
+    status: active
+  - id: show_customer_card
+    kind: ui
+    server: agent
+    description: Affiche la fiche d'un client (surface CustomerCard)
+    pii: true
+    owner: poc-team
+    status: active
+  - id: show_confirm_action
+    kind: ui
+    server: agent
+    description: Demande une confirmation avant une écriture (surface ConfirmAction)
+    owner: poc-team
+    status: active

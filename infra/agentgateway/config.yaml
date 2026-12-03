@@ -1,3 +1,4 @@
+# GÉNÉRÉ par `make catalog` depuis config.base.yaml + infra/actions/catalog.yaml — NE PAS ÉDITER (ADR 0013).
 # agentgateway standalone — NON VÉRIFIÉ : valider les noms de champs contre la doc de la version utilisée.
 # Traces OTLP/HTTP → Traceway (docs agentgateway : frontendPolicies.tracing ; protocole `grpc` par défaut, échantillonnage
 # désactivé par défaut). Le jeton est la valeur de DEV de infra/traceway/bootstrap.yaml (pas d'interpolation d'env documentée).

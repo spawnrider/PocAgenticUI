@@ -1,4 +1,4 @@
-.PHONY: up seed e2e test down docs docs-build
+.PHONY: up seed e2e test down docs docs-build catalog catalog-check
 ZENSICAL_VERSION := 0.1.3
 DOCS_VENV := .venv-docs
 # Moteur de conteneurs : docker s'il est dans le PATH, sinon podman (surcharge : make up DOCKER=podman)
@@ -15,10 +15,16 @@ seed:
 	scripts/seed-unleash.sh
 e2e:
 	$(DOCKER) compose restart mcp-crm && sleep 3
+	npx tsx packages/actions-catalog/src/cli.ts check --live
 	scripts/e2e-mcp.sh
 	python3 scripts/e2e_agent.py
 test:
 	npm test
+# Catalogue des actions IA (ADR 0013) : `make catalog` régénère, `make catalog-check` échoue au moindre écart
+catalog:
+	npx tsx packages/actions-catalog/src/cli.ts generate
+catalog-check:
+	npx tsx packages/actions-catalog/src/cli.ts check
 down:
 	$(DOCKER) compose down
 

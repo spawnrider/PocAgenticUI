@@ -69,3 +69,11 @@ Client `agent-service` (confidentiel, secret de dev) : standard token exchange a
 - **Données personnelles** : pas de corps de requête, d'arguments d'outils ni de paramètres SQL dans les spans. Rétention Traceway 7 jours.
 - **Traceway** : image `ghcr.io/tracewayapp/traceway:sqlite` (arm64), UI `http://localhost:8088`, pré-configuré par `infra/traceway/bootstrap.yaml` (connexion de dev : `admin@example.com` / `traceway-dev`).
 VÉRIFIÉ : trace `agent → agentgateway → mcp-crm` d'un seul `trace_id` dans la base de Traceway. VÉRIFIÉ dans la stack complète (base Traceway) : spans de agent, bff, mcp-crm, agentgateway, keycloak, strapi ; métriques et logs des services Node et logs d'accès agentgateway ; `ai_traces` Mastra sans contenu. NON VÉRIFIÉ : `web-browser` et `web` (Next.js).
+
+## K. Catalogue des actions IA — ADR 0013
+- **Source unique** : `infra/actions/catalog.yaml` (schéma : `packages/actions-catalog/src/schema.ts`). Vue générée : `docs/specs/02-catalogue-actions.md`.
+- **Champs d'une action** : `id`, `kind` (`read` | `write` | `ui`), `server` (cible MCP de la gateway, ou `agent` pour un outil d'UI), `roles` (l'un d'eux suffit), `confirmation` (`required` obligatoire pour toute écriture), `flag` Unleash (obligatoire pour une action MCP), `pii`, `owner`, `status` (`draft` non exposée | `active` | `deprecated` encore exposée).
+- **Généré, ne pas éditer** : `infra/agentgateway/config.yaml` (depuis `config.base.yaml`, marqueur `#ACTIONS_RULES#`), `infra/actions/flags.txt`, `services/agent/src/generated/catalog.ts`, `docs/specs/02-catalogue-actions.md`. `make catalog` régénère.
+- **Contrat agent** : un outil MCP absent du catalogue, ou en `draft`, n'est jamais exposé au modèle ; le drapeau de chaque action est celui du catalogue ; toute action `confirmation: required` passe par le garde-fou serveur (§G). Chaque exécution d'outil pose `action.id`, `action.kind`, `action.owner`, `action.pii` sur le span courant (§J).
+- **Contrôles** : `make catalog-check` (statique, aussi en CI), `check --live` dans `make e2e` (`tools/list` de la gateway = catalogue, `readOnlyHint` cohérent avec `kind`).
+VÉRIFIÉ : `make e2e` complet, 12 tests unitaires, dérive et violation de gouvernance détectées. NON VÉRIFIÉ : workflow CI.

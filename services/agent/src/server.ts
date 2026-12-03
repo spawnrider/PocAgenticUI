@@ -4,6 +4,7 @@ import { MastraAgent } from "@ag-ui/mastra";
 import { EventType } from "@ag-ui/core";
 import { RunAgentInputSchema } from "@ag-ui/core/schemas";
 import { buildAgent } from "./agent.js";
+import { actionById } from "./catalog.js";
 import { exchangeForGateway, verifyUser } from "./auth.js";
 import { config } from "./config.js";
 import { flag } from "./flags.js";
@@ -41,7 +42,7 @@ export function createApp(store: ActionStore, opts: { model?: any; skipExchange?
       const gatewayToken = opts.skipExchange ? bearer : await exchangeForGateway(bearer);
       built = await buildAgent({
         userId: user.sub, threadId: input.threadId, gatewayToken, store, model: opts.model ?? (config.model === "mock" ? mockModel : undefined),
-        toolEnabled: (name) => flag(`agent.tool.${name}`, user.sub),
+        toolEnabled: (name) => { const f = actionById(name)?.flag; return !!f && flag(f, user.sub); }, // drapeau déclaré dans le catalogue
       });
     } catch (e) { res.status(502).json({ error: String(e) }); return; }
 
